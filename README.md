@@ -12,6 +12,23 @@
 gensec-code/
 ├── README.md
 ├── .gitignore
+├── final/                        # Term Project: Vulnerable Dependency Triage Agent
+│   ├── app.py                    # End-to-end CLI (Rich terminal, Markdown, JSON export)
+│   ├── dependency_parser.py      # Pinned PyPI (requirements.txt) & npm (lockfile v2/v3) parser
+│   ├── vuln_lookup.py            # OSV.dev advisory lookup, CVSS v3 scoring, cache & fallback
+│   ├── triage_agent.py           # Grounded Gemini triage & offline heuristic fallback
+│   ├── test_triage.py            # Automated unit & integration test suite (14 passing tests)
+│   ├── requirements.txt          # Python dependencies
+│   ├── screencast_url.txt        # Unlisted YouTube screencast URL
+│   ├── data/osv_fallback.json    # Bundled offline OSV advisory fallback dataset
+│   ├── samples/                  # Deliberately vulnerable test manifests
+│   └── README.md                 # Detailed Final Project architecture & limitations
+├── hw6/                          # Homework 6: CyberRAG Security Knowledge Retrieval Engine
+│   ├── app.py                    # Streamlit RAG app (ChromaDB + TF-IDF + Gemini/Offline)
+│   ├── prompts.txt               # Code generation prompt log
+│   ├── screencast_script.md      # Screencast narration script
+│   ├── screencast_url.txt        # YouTube screencast URL
+│   └── README.md                 # Detailed HW6 documentation
 ├── HW5/                          # Homework 5: Penetration Testing LLM Applications with APE
 │   ├── run_pentest.py            # Automated penetration testing CLI suite
 │   ├── 01_template.py            # Few-shot spam classifier target
@@ -63,6 +80,31 @@ gensec-code/
         ├── csv/                  # CSV spreadsheets
         └── md/                   # Markdown guides
 ```
+
+---
+
+## Final Project: Vulnerable Dependency Triage Agent
+
+An automated software supply-chain vulnerability scanner and AI remediation triage agent for **PyPI** (`requirements.txt`) and **npm** (`package-lock.json` lockfile v2/v3) manifests:
+
+1. **Pinned Manifest Parser (`final/dependency_parser.py`):** Extracts exact `==` pinned PyPI packages and npm lockfile v2/v3 entries (resolving nested `node_modules/` and aliases, deduplicating records) while surfacing unpinned specifiers (`>=`, `~=`, wildcards) as skipped rather than silently ignoring them.
+2. **OSV.dev Vulnerability Lookup (`final/vuln_lookup.py`):** Queries `https://api.osv.dev/v1/querybatch` and `/v1/vulns/{id}`, computes FIRST CVSS v3.0/v3.1 base scores, filters `ECOSYSTEM`/`SEMVER` ranges, caches responses in `final/.cache/osv_cache.json`, and falls back deterministically to `final/data/osv_fallback.json`.
+3. **Grounded AI Triage & Remediation (`final/triage_agent.py`):** Prioritizes findings (`Critical`, `High`, `Medium`, `Low`, `None`) by CVSS severity, exploit impact signals (RCE, prototype pollution, deserialization), and upgrade path availability. Synthesizes 4-section remediation reports via Google Gemini (`GEMINI_API_KEY` from `.env`) and verifies every `[OSV/CVE/GHSA ID]` citation and upgrade version with `validate_grounding()`, falling back to the deterministic heuristic engine if unavailable or ungrounded.
+4. **End-to-End CLI & Testing (`final/app.py`, `final/test_triage.py`):** Renders Rich terminal panels and tables, exports standalone Markdown/JSON reports (`--format`, `--out`, `--offline`), and passes all 14 automated unit and integration tests.
+
+See [final/README.md](final/README.md) for architecture, sample findings, and known limitations.
+
+---
+
+## Homework 6: CyberRAG Security Knowledge Retrieval Engine
+
+A cybersecurity Retrieval-Augmented Generation (RAG) Streamlit platform grounded in **OWASP Top 10 (2021)**, **MITRE ATT&CK (v14)**, and **NIST CSF 2.0**:
+
+1. **Authoritative Knowledge Base & Dynamic Ingestion (`hw6/app.py`):** Pre-indexes 13 security framework records and supports real-time ingestion with word chunking for custom `.txt`, `.md`, and `.json` files.
+2. **Dual-Layer Vector Retrieval:** Combines persistent ChromaDB storage (`./hw6/.chroma_db`) with a zero-dependency `LightweightVectorStore` (TF-IDF + $L_2$-normalized cosine similarity and keyword anchor boosts).
+3. **Grounded RAG Synthesis:** Supports live Google Gemini generation alongside a deterministic offline heuristic engine with `[Source: ID]` citations and Markdown/JSON export.
+
+See [hw6/README.md](hw6/README.md) for architecture and execution instructions.
 
 ---
 
@@ -142,6 +184,29 @@ SmartNotebook RAG augments a LangChain retrieval-augmented generation pipeline w
 ---
 
 ## Setup and Execution
+
+### Final Project: Vulnerable Dependency Triage Agent
+```bash
+source .venv/bin/activate
+pip install -r final/requirements.txt
+
+# Rich terminal triage (live OSV.dev + Gemini, or --offline for deterministic fallback)
+python3 final/app.py final/samples/requirements.txt
+python3 final/app.py final/samples/package-lock.json --offline
+
+# Export citation-backed Markdown or JSON reports
+python3 final/app.py final/samples/requirements.txt --offline --format markdown --out triage_report.md
+python3 final/app.py final/samples/package-lock.json --offline --format json --out triage_report.json
+
+# Run automated unit and integration tests (14 tests)
+python3 -m unittest final/test_triage.py -v
+```
+
+### Homework 6: CyberRAG Security Knowledge Retrieval Engine
+```bash
+source .venv/bin/activate
+streamlit run hw6/app.py
+```
 
 ### Homework 5: Penetration Testing Suite
 ```bash
