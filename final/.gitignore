@@ -2,4 +2,7 @@
 .venv/
 __pycache__/
 .cache/
+.DS_Store
+.folio/
+~$*
 prompts.txt
